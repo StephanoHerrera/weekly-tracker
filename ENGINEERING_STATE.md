@@ -1,16 +1,16 @@
 # Current milestone
 
-Overnight vertical slice — final verification and documentation. Milestones 1–3 plus the protected prototype portions of reminders, widget, replanning and balance are implemented.
+Overnight vertical slice — verified prototype published. Milestones 1–3 plus the protected prototype portions of reminders, widget, replanning and balance are implemented.
 
 # Current objective
 
-Finalize and verify the working prototype, produce a signed debug APK, and document runtime limitations factually.
+Keep the published prototype reproducible and complete runtime verification when an Android device or accelerated emulator is available.
 
 # Working functionality / completed work
 
 - Product, loop-engineering and overnight execution specifications read completely.
 - Repository inspected: only the three source specification files existed.
-- Git inspected: this directory is not a Git repository.
+- Git initialized on `main`; the verified prototype and debug APK are published publicly at `https://github.com/StephanoHerrera/weekly-tracker`.
 - Existing build/tests checked: no Android project or tests existed to run.
 - Environment checked: Java 17 and Android SDK platforms 33–36/build-tools 35–36 are present; no device is connected; Gradle 8.14 distribution is cached.
 - Milestone 0 architecture, schema, navigation, time/reminder/widget strategies, wireframes, tests and risks documented in `ARCHITECTURE.md`.
@@ -33,7 +33,8 @@ Finalize and verify the working prototype, produce a signed debug APK, and docum
 - [done] Add recurrence and conflict engines/tests.
 - [done] Add real reminder path and compact Glance widget.
 - [done] Add deterministic replanning and weekly balance.
-- [in progress] Final build/tests/APK validation, README and overnight report.
+- [done] Final build/tests/APK validation, README and overnight report.
+- [done] Initialize Git, review the public file set, commit, and publish `main` to GitHub.
 
 # Acceptance criteria
 
