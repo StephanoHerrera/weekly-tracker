@@ -29,7 +29,7 @@ class ReplanningEngineTest {
         val appointment = block(2, "Appointment", "Health", "19:30", "20:30", ScheduleConstraint.FIXED)
         val proposal = engine.proposeDelay(listOf(work, appointment), work.id, 60)
         assertFalse(proposal.changes.any { it.before.id == appointment.id })
-        assertTrue(proposal.unresolved.any { it.contains("fixed") })
+        assertTrue(proposal.unresolved.any { it.contains("fijo") })
     }
 
     @Test

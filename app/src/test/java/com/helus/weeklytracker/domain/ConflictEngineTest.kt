@@ -27,7 +27,7 @@ class ConflictEngineTest {
         val first = block(1, "A", "Work", "2026-08-12T15:00:00Z", "2026-08-12T19:00:00Z")
         val second = block(2, "B", "Partner", "2026-08-12T19:10:00Z", "2026-08-12T21:00:00Z").copy(travelMinutesBefore = 40)
         val conflict = engine.detect(listOf(first, second)).first { it.type == ConflictType.INSUFFICIENT_TRAVEL }
-        assertTrue(conflict.message.contains("only 10 min"))
+        assertTrue(conflict.message.contains("sólo hay 10 min"))
     }
 
     @Test

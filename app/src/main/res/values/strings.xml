@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Weekly Tracker</string>
-    <string name="widget_description">Current and next Weekly Tracker activity</string>
+    <string name="widget_description">Actividad actual y siguiente de Weekly Tracker</string>
 </resources>

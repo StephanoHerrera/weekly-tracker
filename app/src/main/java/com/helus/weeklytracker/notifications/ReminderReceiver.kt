@@ -34,9 +34,9 @@ class ReminderReceiver : BroadcastReceiver() {
                 if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return@launch
                 val time = Instant.ofEpochMilli(block.startEpochMillis).atZone(ZoneId.of(block.zoneId)).format(DateTimeFormatter.ofPattern("HH:mm"))
                 val title = when (reminder.type) {
-                    ReminderType.PREPARE -> "Prepare for ${block.title}"
-                    ReminderType.LEAVE_NOW -> "Leave now for ${block.title}"
-                    ReminderType.BLOCK_START -> "${block.title} starts now"
+                    ReminderType.PREPARE -> "Prepárate para ${block.title}"
+                    ReminderType.LEAVE_NOW -> "Sal ahora para ${block.title}"
+                    ReminderType.BLOCK_START -> "${block.title} comienza ahora"
                     else -> block.title
                 }
                 val channel = if (reminder.type == ReminderType.LEAVE_NOW) NotificationChannels.LEAVE_REMINDERS else NotificationChannels.ROUTINE
@@ -44,7 +44,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 val notification = NotificationCompat.Builder(context, channel)
                     .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                     .setContentTitle(title)
-                    .setContentText("Scheduled time · $time")
+                    .setContentText("Hora planeada · $time")
                     .setContentIntent(openIntent)
                     .setAutoCancel(true)
                     .setCategory(NotificationCompat.CATEGORY_REMINDER)

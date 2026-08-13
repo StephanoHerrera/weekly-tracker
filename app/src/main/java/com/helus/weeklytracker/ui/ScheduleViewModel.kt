@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.helus.weeklytracker.data.ScheduleRepository
 import com.helus.weeklytracker.domain.Conflict
 import com.helus.weeklytracker.domain.ConflictEngine
+import com.helus.weeklytracker.domain.CategoryOption
 import com.helus.weeklytracker.domain.ScheduleBlock
 import com.helus.weeklytracker.domain.ScheduledBlockStatus
 import com.helus.weeklytracker.domain.ReplanningEngine
@@ -41,6 +42,9 @@ class ScheduleViewModel(
 
     val todayConflicts: StateFlow<List<Conflict>> = todayBlocks
         .map(conflictEngine::detect)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val categories: StateFlow<List<CategoryOption>> = repository.observeCategories()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _weekStart = MutableStateFlow(
@@ -83,13 +87,21 @@ class ScheduleViewModel(
         viewModelScope.launch { _selectedBlock.value = repository.getBlock(id) }
     }
 
+    fun loadNewBlock(epochDay: Long) {
+        viewModelScope.launch { _selectedBlock.value = repository.newDraft(LocalDate.ofEpochDay(epochDay), zoneId) }
+    }
+
     fun clearSelectedBlock() {
         _selectedBlock.value = null
     }
 
     fun saveBlock(block: ScheduleBlock, entireRoutine: Boolean, onSaved: () -> Unit) {
         viewModelScope.launch {
-            if (entireRoutine) repository.updateEntireRoutine(block) else repository.updateOccurrence(block)
+            when {
+                block.id == 0L -> repository.createOccurrence(block)
+                entireRoutine -> repository.updateEntireRoutine(block)
+                else -> repository.updateOccurrence(block)
+            }
             _selectedBlock.value = null
             onSaved()
         }
@@ -97,6 +109,37 @@ class ScheduleViewModel(
 
     fun setStatus(id: Long, status: ScheduledBlockStatus) {
         viewModelScope.launch { repository.setStatus(id, status) }
+    }
+
+    fun startNow(id: Long) {
+        viewModelScope.launch {
+            val block = repository.getBlock(id) ?: return@launch
+            val now = Instant.now()
+            if (now < block.end) {
+                repository.updateOccurrence(block.copy(start = now, status = ScheduledBlockStatus.ACTIVE))
+            }
+        }
+    }
+
+    fun endNow(id: Long) {
+        viewModelScope.launch {
+            val block = repository.getBlock(id) ?: return@launch
+            val now = Instant.now()
+            repository.updateOccurrence(
+                block.copy(
+                    end = maxOf(now, block.start.plusSeconds(60)),
+                    status = ScheduledBlockStatus.COMPLETED,
+                ),
+            )
+        }
+    }
+
+    fun cancelBlock(id: Long, onCancelled: () -> Unit) {
+        viewModelScope.launch {
+            repository.setStatus(id, ScheduledBlockStatus.CANCELLED)
+            _selectedBlock.value = null
+            onCancelled()
+        }
     }
 
     fun proposeWorkFinishesLate(minutes: Long = 60) {

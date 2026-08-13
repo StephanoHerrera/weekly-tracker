@@ -4,18 +4,33 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -31,63 +46,113 @@ fun ReplanningScreen(
     onReject: () -> Unit,
     onAccept: () -> Unit,
 ) {
-    LaunchedEffect(Unit) { if (proposal == null) onGenerate(60) }
+    var delay by remember { mutableLongStateOf(60) }
+    LaunchedEffect(Unit) { if (proposal == null) onGenerate(delay) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = 20.dp,
-            top = contentPadding.calculateTopPadding() + 12.dp,
-            end = 20.dp,
-            bottom = contentPadding.calculateBottomPadding() + 28.dp,
+            start = 18.dp,
+            top = contentPadding.calculateTopPadding() + 14.dp,
+            end = 18.dp,
+            bottom = contentPadding.calculateBottomPadding() + 30.dp,
         ),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            Text("Work finishes one hour late", style = MaterialTheme.typography.headlineSmall)
-            Text("Nothing changes until you accept the proposal.")
+            Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.tertiaryContainer) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null)
+                    Text("Ajustemos el día", style = MaterialTheme.typography.headlineSmall)
+                    Text("Nada cambia hasta que revises y aceptes la propuesta.")
+                }
+            }
+        }
+        item {
+            Text("¿Cuánto se alargó el trabajo?", style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(30L, 60L, 90L).forEach { minutes ->
+                    FilterChip(
+                        selected = delay == minutes,
+                        onClick = { delay = minutes; onGenerate(minutes) },
+                        label = { Text("+$minutes min") },
+                    )
+                }
+            }
         }
         if (proposal == null) {
-            item { Text("Calculating proposal…") }
+            item { Text("Calculando una propuesta segura…") }
         } else {
-            item { Text("Current plan → Proposed plan", style = MaterialTheme.typography.titleMedium) }
+            item { Text("Cambios propuestos", style = MaterialTheme.typography.titleLarge) }
             items(proposal.changes, key = { it.before.id }) { change ->
-                Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(change.before.title, fontWeight = FontWeight.SemiBold)
-                        Text("Before · ${change.before.timeRange()}")
-                        Text(
-                            if (change.type == ReplanningChangeType.SKIP) "Proposed · Skip (optional)" else "Proposed · ${change.after.timeRange()}",
-                            color = MaterialTheme.colorScheme.primary,
-                        )
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(change.before.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            PlanTime("Antes", change.before.timeRange(), Modifier.weight(1f))
+                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(8.dp))
+                            PlanTime(
+                                "Propuesto",
+                                if (change.type == ReplanningChangeType.SKIP) "Omitir · opcional" else change.after.timeRange(),
+                                Modifier.weight(1f),
+                            )
+                        }
                     }
                 }
             }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Impact", style = MaterialTheme.typography.titleMedium)
-                    proposal.summary.forEach { Text("• $it") }
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.CheckCircle, contentDescription = null)
+                            Spacer(Modifier.width(9.dp))
+                            Text("Impacto", style = MaterialTheme.typography.titleMedium)
+                        }
+                        proposal.summary.forEach { Text("• $it") }
+                    }
                 }
             }
             if (proposal.requiresProtectedConfirmation) {
                 item {
-                    Text("Protected time is required for any further adjustment. It has not been used.", color = MaterialTheme.colorScheme.error)
+                    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.errorContainer) {
+                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
+                            Icon(Icons.Rounded.Lock, contentDescription = null)
+                            Spacer(Modifier.width(10.dp))
+                            Text("La única alternativa usaría tiempo protegido. No lo hemos tocado.")
+                        }
+                    }
                 }
             }
             if (proposal.unresolved.isNotEmpty()) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Needs review", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
-                        proposal.unresolved.forEach { Text("• $it") }
+                    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.WarningAmber, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Necesita revisión", style = MaterialTheme.typography.titleMedium)
+                            }
+                            proposal.unresolved.forEach { Text("• $it") }
+                        }
                     }
                 }
             }
             item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = onReject, modifier = Modifier.weight(1f)) { Text("Keep current") }
-                    Button(onClick = onAccept, enabled = proposal.canApply, modifier = Modifier.weight(1f)) { Text("Accept") }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(onClick = onReject, modifier = Modifier.weight(1f)) { Text("Conservar plan") }
+                    Button(onClick = onAccept, enabled = proposal.canApply, modifier = Modifier.weight(1f)) { Text("Aplicar cambios") }
                 }
             }
         }
     }
 }
 
+@Composable
+private fun PlanTime(label: String, value: String, modifier: Modifier = Modifier) {
+    Surface(modifier = modifier, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)) {
+        Column(Modifier.padding(12.dp)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}

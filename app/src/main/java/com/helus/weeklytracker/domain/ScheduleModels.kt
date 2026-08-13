@@ -19,6 +19,13 @@ enum class ReminderType { PREPARE, LEAVE_NOW, BLOCK_START, BLOCK_END, BEDTIME, W
 enum class ReminderDeliveryMode { NOTIFICATION, TIME_SENSITIVE, ALARM }
 enum class GoalMetric { SESSION_COUNT, DURATION_MINUTES, MINIMUM_DURATION, MAXIMUM_DURATION }
 
+data class CategoryOption(
+    val id: Long,
+    val name: String,
+    val iconKey: String,
+    val colorArgb: Long,
+)
+
 data class RoutineDefinition(
     val id: Long,
     val title: String,

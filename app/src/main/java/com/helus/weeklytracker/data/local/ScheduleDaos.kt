@@ -17,6 +17,9 @@ interface CategoryDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(items: List<CategoryEntity>)
+
+    @Update
+    suspend fun updateAll(items: List<CategoryEntity>)
 }
 
 @Dao

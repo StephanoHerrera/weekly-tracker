@@ -22,14 +22,14 @@ class WidgetStateCalculatorTest {
     @Test
     fun `between blocks treats free time as legitimate`() {
         val state = calculator.calculate(listOf(block(1, "Gym", "17:30:00", "18:30:00")), Instant.parse("2026-08-12T15:00:00Z"))
-        assertEquals("Free time", state.headline)
-        assertEquals("Next: Gym", state.nextLine)
+        assertEquals("Tiempo libre", state.headline)
+        assertEquals("Después: Gym", state.nextLine)
     }
 
     @Test
     fun `empty remainder says done for today`() {
         val state = calculator.calculate(emptyList(), Instant.parse("2026-08-12T23:00:00Z"))
-        assertEquals("Done for today", state.headline)
+        assertEquals("Listo por hoy", state.headline)
     }
 
     private fun block(id: Long, title: String, start: String, end: String) = ScheduleBlock(

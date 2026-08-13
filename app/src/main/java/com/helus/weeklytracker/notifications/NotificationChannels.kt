@@ -14,12 +14,11 @@ object NotificationChannels {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannels(
             listOf(
-                NotificationChannel(ROUTINE, "Routine", NotificationManager.IMPORTANCE_DEFAULT),
-                NotificationChannel(LEAVE_REMINDERS, "Leave reminders", NotificationManager.IMPORTANCE_HIGH),
-                NotificationChannel(SLEEP, "Sleep", NotificationManager.IMPORTANCE_DEFAULT),
-                NotificationChannel(ALARMS, "Alarms", NotificationManager.IMPORTANCE_HIGH),
+                NotificationChannel(ROUTINE, "Rutina", NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(LEAVE_REMINDERS, "Avisos para salir", NotificationManager.IMPORTANCE_HIGH),
+                NotificationChannel(SLEEP, "Sueño", NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(ALARMS, "Alarmas", NotificationManager.IMPORTANCE_HIGH),
             ),
         )
     }
 }
-

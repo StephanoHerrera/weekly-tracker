@@ -28,13 +28,13 @@ class ReplanningEngine {
     ): ReplanningProposal {
         require(delayMinutes > 0)
         val source = blocks.firstOrNull { it.id == sourceBlockId }
-            ?: return ReplanningProposal("Block delayed", emptyList(), emptyList(), false, listOf("The changed block is no longer available."))
+            ?: return ReplanningProposal("Bloque retrasado", emptyList(), emptyList(), false, listOf("La actividad que cambió ya no está disponible."))
         val changedSource = source.copy(
             end = source.end.plusSeconds(delayMinutes * 60),
             source = ScheduledBlockSource.REPLANNED,
         )
         val changes = mutableListOf(ReplanningChange(source, changedSource, ReplanningChangeType.EXTEND))
-        val summary = mutableListOf("${source.title} ends $delayMinutes min later.")
+        val summary = mutableListOf("${source.title} termina $delayMinutes min más tarde.")
         val unresolved = mutableListOf<String>()
         var protectedRequired = false
         var cursorEnd = changedSource.end
@@ -50,12 +50,12 @@ class ReplanningEngine {
                 }
                 if (block.protectionLevel == ProtectionLevel.PROTECTED) {
                     protectedRequired = true
-                    unresolved += "${block.title} is protected and was not changed."
+                    unresolved += "${block.title} está protegido y no se modificó."
                     cursorEnd = maxOf(cursorEnd, block.end)
                     return@forEach
                 }
                 if (block.scheduleConstraint == ScheduleConstraint.FIXED) {
-                    unresolved += "${block.title} is fixed and was not moved."
+                    unresolved += "${block.title} es fijo y no se movió."
                     cursorEnd = maxOf(cursorEnd, block.end)
                     return@forEach
                 }
@@ -63,22 +63,22 @@ class ReplanningEngine {
                     val lost = Duration.between(block.start, requiredStart).toMinutes()
                     val updated = block.copy(start = requiredStart, source = ScheduledBlockSource.REPLANNED)
                     changes += ReplanningChange(block, updated, ReplanningChangeType.SHORTEN)
-                    summary += "${block.title} starts $lost min later and keeps its end time."
+                    summary += "${block.title} comienza $lost min más tarde y conserva su hora de fin."
                     cursorEnd = block.end
                 } else if (block.completionRequirement == CompletionRequirement.OPTIONAL) {
                     val updated = block.copy(status = ScheduledBlockStatus.SKIPPED, source = ScheduledBlockSource.REPLANNED)
                     changes += ReplanningChange(block, updated, ReplanningChangeType.SKIP)
-                    summary += "Optional ${block.title} is skipped without a failure state."
+                    summary += "${block.title}, que es opcional, se omite sin marcarlo como fallo."
                 } else {
-                    unresolved += "${block.title} no longer fits before its planned end."
+                    unresolved += "${block.title} ya no cabe antes de su hora de fin."
                     cursorEnd = maxOf(cursorEnd, block.end)
                 }
             }
 
         val sleepChanged = changes.any { it.before.categoryName.equals("Sleep", true) }
-        if (!sleepChanged) summary += "The planned sleep block remains unchanged."
+        if (!sleepChanged) summary += "El bloque de sueño permanece sin cambios."
         return ReplanningProposal(
-            reason = "${source.title} finishes $delayMinutes min late",
+            reason = "${source.title} termina $delayMinutes min tarde",
             changes = changes,
             summary = summary,
             requiresProtectedConfirmation = protectedRequired,
@@ -95,4 +95,3 @@ class ReplanningEngine {
                     .thenBy { it.id },
             )
 }
-

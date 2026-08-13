@@ -49,8 +49,8 @@ class ConflictEngine(
                 ConflictType.INVALID_DURATION,
                 ConflictSeverity.BLOCKING,
                 listOf(block.id),
-                "${block.title} must end after it starts.",
-                listOf("Edit times"),
+                "${block.title} debe terminar después de comenzar.",
+                listOf("Editar horario"),
             )
         }
 
@@ -70,8 +70,8 @@ class ConflictEngine(
                         type,
                         ConflictSeverity.WARNING,
                         listOf(sleep.id, other.id),
-                        "${other.title} leaves approximately ${formatMinutes(remaining)} in the planned sleep window.",
-                        listOf("Move ${other.title}", "Review sleep target"),
+                        "${other.title} deja aproximadamente ${formatMinutes(remaining)} en la ventana de sueño planeada.",
+                        listOf("Mover ${other.title}", "Revisar objetivo de sueño"),
                     )
                 } else {
                     val fixed = first.scheduleConstraint == ScheduleConstraint.FIXED && second.scheduleConstraint == ScheduleConstraint.FIXED
@@ -79,8 +79,8 @@ class ConflictEngine(
                         if (fixed) ConflictType.FIXED_OVERLAP else ConflictType.OVERLAP,
                         if (fixed) ConflictSeverity.BLOCKING else ConflictSeverity.WARNING,
                         listOf(first.id, second.id),
-                        "${first.title} overlaps ${second.title}.",
-                        listOf("Move a block", "Shorten a block"),
+                        "${first.title} se empalma con ${second.title}.",
+                        listOf("Mover un bloque", "Acortar un bloque"),
                     )
                 }
                 val protected = listOf(first, second).firstOrNull { it.protectionLevel == ProtectionLevel.PROTECTED }
@@ -90,8 +90,8 @@ class ConflictEngine(
                         ConflictType.PROTECTED_TIME_COLLISION,
                         ConflictSeverity.WARNING,
                         listOf(protected.id, intruder.id),
-                        "${intruder.title} is scheduled inside protected ${protected.title.lowercase()} time.",
-                        listOf("Move ${intruder.title}", "Explicitly override protection"),
+                        "${intruder.title} está dentro del tiempo protegido de ${protected.title.lowercase()}.",
+                        listOf("Mover ${intruder.title}", "Autorizar el uso del tiempo protegido"),
                     )
                 }
             }
@@ -107,8 +107,8 @@ class ConflictEngine(
                     ConflictType.INSUFFICIENT_TRAVEL,
                     ConflictSeverity.BLOCKING,
                     listOf(previous.id, next.id),
-                    "${next.title} needs $requiredTravel min travel, but only ${gap.coerceAtLeast(0)} min is available after ${previous.title}.",
-                    listOf("Move ${next.title}", "Adjust travel time"),
+                    "${next.title} necesita $requiredTravel min de trayecto, pero sólo hay ${gap.coerceAtLeast(0)} min después de ${previous.title}.",
+                    listOf("Mover ${next.title}", "Ajustar tiempo de trayecto"),
                 )
             }
         }

@@ -5,6 +5,7 @@ import com.helus.weeklytracker.data.local.RoutineBlockEntity
 import com.helus.weeklytracker.data.local.ScheduledBlockEntity
 import com.helus.weeklytracker.data.local.WeeklyTrackerDatabase
 import com.helus.weeklytracker.domain.GeneratedOccurrence
+import com.helus.weeklytracker.domain.CategoryOption
 import com.helus.weeklytracker.domain.RecurrenceEngine
 import com.helus.weeklytracker.domain.RoutineDefinition
 import com.helus.weeklytracker.domain.ScheduleBlock
@@ -18,6 +19,7 @@ import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 
 class ScheduleRepository(
     private val database: WeeklyTrackerDatabase,
@@ -31,15 +33,73 @@ class ScheduleRepository(
     suspend fun seedIfEmpty(today: LocalDate = LocalDate.now()) {
         val insertedIds = database.withTransaction {
             categories.insertAll(DemoSeed.categories)
+            categories.updateAll(DemoSeed.categories)
             if (routines.count() == 0) {
                 routines.insertAll(DemoSeed.routines(today))
             }
-            val availableRoutines = routines.getAll()
+            val availableRoutines = routines.getAll().map { routine ->
+                val localized = routine.copy(title = DemoSeed.localizedTitle(routine.title))
+                if (localized != routine) routines.update(localized)
+                localized
+            }
             val start = today.minusWeeks(1).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
             val end = today.plusWeeks(12).with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY))
-            blocks.insertAll(availableRoutines.flatMap { it.materialize(start, end) }).filter { it > 0 }
+            val inserted = blocks.insertAll(availableRoutines.flatMap { it.materialize(start, end) }).filter { it > 0 }
+            val localizedBlocks = blocks.getBetween(
+                start.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+                end.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+            ).mapNotNull { row ->
+                val localizedTitle = DemoSeed.localizedTitle(row.title)
+                row.copy(title = localizedTitle).takeIf { localizedTitle != row.title }
+            }
+            blocks.updateAll(localizedBlocks)
+            inserted
         }
         if (insertedIds.isNotEmpty()) onBlocksChanged(insertedIds)
+    }
+
+    fun observeCategories(): Flow<List<CategoryOption>> = categories.observeAll().map { rows ->
+        rows.map { CategoryOption(it.id, it.name, it.iconKey, it.colorArgb) }
+    }
+
+    suspend fun newDraft(date: LocalDate, zoneId: ZoneId = ZoneId.systemDefault()): ScheduleBlock {
+        val category = categories.getAll().firstOrNull { it.name == "Personal Time" }
+            ?: categories.getAll().first()
+        val now = LocalTime.now(zoneId)
+        val roundedHour = if (date == LocalDate.now(zoneId)) {
+            now.plusHours(1).withMinute(0).withSecond(0).withNano(0)
+        } else {
+            LocalTime.of(9, 0)
+        }
+        val start = date.atTime(roundedHour).atZone(zoneId).toInstant()
+        return ScheduleBlock(
+            id = 0,
+            routineId = null,
+            title = "",
+            categoryId = category.id,
+            categoryName = category.name,
+            categoryColor = category.colorArgb,
+            start = start,
+            end = start.plusSeconds(60 * 60),
+            originalDate = date,
+            zoneId = zoneId.id,
+            scheduleConstraint = com.helus.weeklytracker.domain.ScheduleConstraint.MOVABLE,
+            completionRequirement = com.helus.weeklytracker.domain.CompletionRequirement.OPTIONAL,
+            protectionLevel = com.helus.weeklytracker.domain.ProtectionLevel.NORMAL,
+            priority = com.helus.weeklytracker.domain.Priority.MEDIUM,
+            preparationMinutesBefore = 0,
+            travelMinutesBefore = 0,
+            travelMinutesAfter = 0,
+            status = ScheduledBlockStatus.PLANNED,
+            source = ScheduledBlockSource.MANUAL,
+            remindersEnabled = false,
+            notes = "",
+        )
+    }
+
+    suspend fun createOccurrence(block: ScheduleBlock) {
+        val id = blocks.insertAll(listOf(block.toEntity())).firstOrNull()?.takeIf { it > 0 } ?: return
+        onBlocksChanged(listOf(id))
     }
 
     fun observeBetween(start: Instant, endExclusive: Instant): Flow<List<ScheduleBlock>> =
@@ -187,6 +247,28 @@ private fun GeneratedOccurrence.toEntity(routine: RoutineBlockEntity) = Schedule
     source = ScheduledBlockSource.ROUTINE,
     remindersEnabled = routine.remindersEnabled,
     notes = routine.notes,
+)
+
+private fun ScheduleBlock.toEntity() = ScheduledBlockEntity(
+    id = 0,
+    routineId = null,
+    title = title,
+    categoryId = categoryId,
+    startEpochMillis = start.toEpochMilli(),
+    endEpochMillis = end.toEpochMilli(),
+    originalEpochDay = originalDate.toEpochDay(),
+    zoneId = zoneId,
+    scheduleConstraint = scheduleConstraint,
+    completionRequirement = completionRequirement,
+    protectionLevel = protectionLevel,
+    priority = priority,
+    preparationMinutesBefore = preparationMinutesBefore,
+    travelMinutesBefore = travelMinutesBefore,
+    travelMinutesAfter = travelMinutesAfter,
+    status = status,
+    source = ScheduledBlockSource.MANUAL,
+    remindersEnabled = remindersEnabled,
+    notes = notes,
 )
 
 private fun ScheduledBlockEntity.toDomain(categoryName: String, categoryColor: Long) = ScheduleBlock(
